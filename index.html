@@ -908,6 +908,49 @@
     return ct.includes('application/json') ? res.json() : res.text();
   }
 
+  function getAcademicBaseYear() {
+    const now = new Date();
+    return now.getMonth() >= 6 ? now.getFullYear() : (now.getFullYear() - 1);
+  }
+
+  function populateDynamicYearSelects(extraYears = []) {
+    const baseYear = getAcademicBaseYear();
+    const maxYear = Math.max(2027, baseYear + 2);
+    const yearSet = new Set();
+    for (let y = 2024; y <= maxYear; y++) {
+      yearSet.add(`${y}/${y + 1}`);
+    }
+    if (state.tahun_ajaran) yearSet.add(state.tahun_ajaran);
+    for (const y of (extraYears || [])) {
+      if (typeof y === 'string' && /^\d{4}\/\d{4}$/.test(y.trim())) {
+        yearSet.add(y.trim());
+      }
+    }
+    const years = Array.from(yearSet).sort((a, b) => a.localeCompare(b));
+    ['selTahun', 'selTahunRing', 'selTahunRiw', 'selTahunArsip'].forEach(selId => {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      sel.innerHTML = '';
+      for (const y of years) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        sel.appendChild(opt);
+      }
+      if (state.tahun_ajaran) ensureYearOption(selId, state.tahun_ajaran);
+    });
+  }
+
+  async function loadAvailableYearsFromDB() {
+    try {
+      const rows = await sbFetch('/rest/v1/nilai_rapor?select=tahun_ajaran');
+      const dbYears = Array.isArray(rows) ? rows.map(r => r.tahun_ajaran).filter(Boolean) : [];
+      if (dbYears.length > 0) populateDynamicYearSelects(dbYears);
+    } catch (_) {
+      // Abaikan jika gagal mengambil daftar tahun opsional dari DB
+    }
+  }
+
   function ensureYearOption(selId, val) {
     const sel = document.getElementById(selId);
     if (!sel || !val) return;
@@ -2062,6 +2105,7 @@
       }
     }
     initFromUrlParams();
+    loadAvailableYearsFromDB();
   }
 
   function logoutPortal() {
@@ -2153,6 +2197,7 @@
   }
 
   function bootPortal() {
+    populateDynamicYearSelects();
     setupPinBoxes();
     const saved = getSavedSession();
     if (saved) {

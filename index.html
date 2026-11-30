@@ -221,6 +221,10 @@
     .login-brand h2{margin:0;font-size:17px;color:#123b35;letter-spacing:-.3px}
     .login-brand p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.45}
     .login-form{display:flex;flex-direction:column;gap:12px}
+    .pin-role-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#eef4f0;padding:4px;border-radius:10px;border:1px solid #dce7e0}
+    .pin-role-btn{border:0;border-radius:7px;padding:7px 4px;background:transparent;color:#4f685f;font-size:11px;font-weight:750;transition:background .14s,color .14s,box-shadow .14s}
+    .pin-role-btn:hover{color:#123b35}
+    .pin-role-btn.active{background:#fff;color:#123b35;font-weight:850;box-shadow:0 2px 6px rgba(18,59,53,.1)}
     .pin-label-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:750;color:#2c4a41}
     .pin-toggle-btn{border:0;background:transparent;color:#246b5c;font-size:11px;font-weight:750;padding:3px 7px;border-radius:6px}
     .pin-toggle-btn:hover{background:#eef6f1}
@@ -278,6 +282,12 @@
 
     <form class="login-form" id="loginForm" onsubmit="handleLoginSubmit(event)">
       <div class="login-error" id="loginError" hidden></div>
+
+      <div class="pin-role-switch" role="group" aria-label="Pilih Profil Pengelola atau Guru">
+        <button type="button" class="pin-role-btn active" data-user="kepsek" onclick="selectLoginProfile('kepsek', this)">Kepsek</button>
+        <button type="button" class="pin-role-btn" data-user="guru_a" onclick="selectLoginProfile('guru_a', this)">Guru Kelas A</button>
+        <button type="button" class="pin-role-btn" data-user="guru_b" onclick="selectLoginProfile('guru_b', this)">Guru Kelas B</button>
+      </div>
 
       <div class="pin-label-row">
         <span>PIN Akses (6 Digit Angka)</span>
@@ -1869,6 +1879,16 @@
 
   let pinVisible = false;
   let isLoggingIn = false;
+  let selectedLoginUsername = 'kepsek';
+
+  function selectLoginProfile(username, btnEl) {
+    selectedLoginUsername = username || 'kepsek';
+    document.querySelectorAll('.pin-role-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    document.getElementById('loginError').hidden = true;
+    const firstEmpty = getPinInputs().find(i => !i.value) || getPinInputs()[0];
+    if (firstEmpty) firstEmpty.focus();
+  }
 
   function getPinInputs() {
     return Array.from(document.querySelectorAll('#pinBoxes .pin-digit'));
@@ -2013,7 +2033,7 @@
     try {
       const res = await sbFetch('/rest/v1/rpc/login_pin_portal', {
         method: 'POST',
-        body: JSON.stringify({ p_pin: pin })
+        body: JSON.stringify({ p_pin: pin, p_username: selectedLoginUsername })
       });
 
       if (!res || !res.ok || !res.user) {

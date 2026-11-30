@@ -372,7 +372,7 @@
       <strong>Alur Otomasi:</strong><br>
       1. Foto lembar/buku nilai lewat Bot Telegram <a href="https://t.me/paudqu_nurulmubin_bot" target="_blank" rel="noopener">@paudqu_nurulmubin_bot</a>.<br>
       2. Cek atau koreksi nama, mapel & angka di portal ini.<br>
-      3. Klik <b>Cetak Semua (PDF & JPG)</b>.
+      3. Klik <b>Cetak Rekap Nilai (PDF & JPG)</b>.
     </div>
   </aside>
 
@@ -420,7 +420,7 @@
           <div class="toolbar-right">
             <button type="button" class="btn" onclick="switchTab('riwayat')">📸 Lihat Bukti Foto AI</button>
             <button type="button" class="btn btn-blue" onclick="switchTab('data')">✏️ Koreksi Data Nilai</button>
-            <button type="button" class="btn btn-primary" onclick="triggerCetak('semua')">🖨️ Cetak Semua (PDF & JPG)</button>
+            <button type="button" class="btn btn-primary" onclick="triggerCetak('semua')">🖨️ Cetak Rekap Nilai (PDF & JPG)</button>
           </div>
         </div>
 
@@ -544,8 +544,8 @@
             <button type="button" class="btn" onclick="openAddSantriModal()" style="padding:0 10px">
               ➕ Tambah Santri
             </button>
-            <button type="button" class="btn btn-primary" id="btnCetakSemua" onclick="triggerCetak('semua')" title="Cetak Semua Dokumen (PDF & JPG)" style="padding:0 11px">
-              🖨️ Cetak Semua
+            <button type="button" class="btn btn-primary" id="btnCetakSemua" onclick="triggerCetak('semua')" title="Cetak Rekap Nilai & Transkrip (PDF & JPG)" style="padding:0 11px">
+              🖨️ Cetak Rekap Nilai
             </button>
           </div>
         </div>
@@ -668,7 +668,7 @@
           </table>
           <div class="empty-center" id="arsipEmpty" hidden>
             <h3>Belum ada arsip PDF & JPG diterbitkan</h3>
-            <p>Klik tombol <b>🖨️ Cetak Semua (PDF & JPG)</b> untuk menerbitkan Transkrip Santri dan Rekap Peringkat Kelas.</p>
+            <p>Klik tombol <b>🖨️ Cetak Rekap Nilai (PDF & JPG)</b> untuk menerbitkan Transkrip Santri dan Rekap Peringkat Kelas.</p>
           </div>
         </div>
       </div>
@@ -1054,7 +1054,7 @@
     document.getElementById('kpiArsip').textContent = `${arsipCount} Dokumen`;
     document.getElementById('kpiArsipSub').textContent = arsipCount > 0
       ? 'Format PDF & JPG siap unduh →'
-      : 'Belum dicetak · Klik Cetak Semua';
+      : 'Belum dicetak · Klik Cetak Rekap Nilai';
 
     const grid = document.getElementById('ringkasanGrid');
     const empty = document.getElementById('ringkasanEmpty');

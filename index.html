@@ -740,8 +740,12 @@
         <button type="button" class="btn btn-primary" onclick="addNewMapelToClass()">➕ Tambah Mapel</button>
       </div>
     </div>
-    <div class="modal-foot">
-      <button type="button" class="btn" onclick="closeManageMapelModal()">Tutup</button>
+    <div class="modal-foot" style="justify-content:space-between">
+      <span id="mapelDirtyHint" style="font-size:11.5px;color:var(--muted)">Edit beberapa nama sekaligus lalu klik <b>Perbarui Semua</b>.</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" onclick="closeManageMapelModal()">Tutup</button>
+        <button type="button" class="btn btn-primary" id="btnSaveAllMapel" onclick="saveAllMapelChanges()">💾 Perbarui Semua</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1685,16 +1689,105 @@
       wrap.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted)">Belum ada mata pelajaran di periode ini.</div>`;
       return;
     }
-    wrap.innerHTML = state.classMapelKeys.map(k => `
+    wrap.innerHTML = state.classMapelKeys.map(k => {
+      const curLabel = getMapelLabel(k);
+      return `
       <div class="mapel-manage-row">
         <span class="mapel-key-tag">${esc(k)}</span>
-        <input type="text" class="t-input" id="lbl_${esc(k)}" value="${esc(getMapelLabel(k))}">
+        <input type="text" class="t-input" id="lbl_${esc(k)}" data-orig="${esc(curLabel)}" value="${esc(curLabel)}" oninput="markMapelDirty(this)">
         <div style="display:flex;gap:5px">
           <button type="button" class="btn btn-xs btn-primary" onclick="renameMapelInClass('${esc(k)}')">💾 Ubah Nama</button>
           <button type="button" class="btn btn-xs btn-danger" onclick="removeMapelFromClass('${esc(k)}')">🗑️ Hapus</button>
         </div>
       </div>
-    `).join('');
+    `}).join('');
+    updateMapelDirtyCount();
+  }
+
+  function markMapelDirty(inp) {
+    const orig = (inp.dataset.orig || '').trim();
+    const cur = (inp.value || '').trim();
+    const changed = Boolean(cur && cur !== orig);
+    inp.style.borderColor = changed ? '#1f6845' : '';
+    inp.style.background = changed ? '#f2fbf6' : '';
+    updateMapelDirtyCount();
+  }
+
+  function updateMapelDirtyCount() {
+    const hint = document.getElementById('mapelDirtyHint');
+    if (!hint) return;
+    let count = 0;
+    for (const k of state.classMapelKeys) {
+      const inp = document.getElementById('lbl_' + k);
+      if (!inp) continue;
+      const cur = (inp.value || '').trim();
+      if (cur && cur !== (inp.dataset.orig || '').trim()) count++;
+    }
+    hint.innerHTML = count > 0
+      ? `<b style="color:#1f6845">${count} nama mapel diubah</b> — klik <b>Perbarui Semua</b> untuk simpan sekaligus.`
+      : 'Edit beberapa nama sekaligus lalu klik <b>Perbarui Semua</b>.';
+  }
+
+  async function saveAllMapelChanges() {
+    const changes = [];
+    for (const oldKey of state.classMapelKeys) {
+      const inp = document.getElementById('lbl_' + oldKey);
+      const newLabel = (inp?.value || '').trim();
+      const origLabel = (inp?.dataset?.orig || getMapelLabel(oldKey)).trim();
+      if (newLabel && newLabel !== origLabel) {
+        const newKey = DEFAULT_MAPEL_LABELS[oldKey] ? oldKey : normKey(newLabel);
+        changes.push({ oldKey, newKey, newLabel });
+      }
+    }
+    if (changes.length === 0) {
+      showToast('Tidak ada perubahan nama mata pelajaran untuk diperbarui.', 'ok');
+      return;
+    }
+
+    const btn = document.getElementById('btnSaveAllMapel');
+    const origBtnText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Memperbarui...'; }
+
+    try {
+      let hasKeyChange = false;
+      for (const ch of changes) {
+        customLabels[ch.newKey] = ch.newLabel;
+        customLabels[ch.oldKey] = ch.newLabel;
+        if (ch.newKey !== ch.oldKey) hasKeyChange = true;
+      }
+      localStorage.setItem('paudqu_mapel_labels', JSON.stringify(customLabels));
+
+      if (hasKeyChange) {
+        for (const r of state.rows) {
+          if (!r.nilai_mapel) continue;
+          let rowChanged = false;
+          for (const ch of changes) {
+            if (ch.newKey !== ch.oldKey && r.nilai_mapel[ch.oldKey] !== undefined) {
+              if (r.nilai_mapel[ch.newKey] === undefined) {
+                r.nilai_mapel[ch.newKey] = r.nilai_mapel[ch.oldKey];
+              }
+              delete r.nilai_mapel[ch.oldKey];
+              rowChanged = true;
+            }
+          }
+          if (rowChanged) {
+            await sbFetch(`/rest/v1/nilai_rapor?id=eq.${r.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ nilai_mapel: r.nilai_mapel })
+            });
+          }
+        }
+        await recalculateAndSyncClass();
+      }
+
+      await loadData();
+      renderManageMapelList();
+      showToast(`Berhasil memperbarui ${changes.length} nama mata pelajaran sekaligus.`, 'ok');
+    } catch (err) {
+      showToast('Gagal memperbarui nama mapel: ' + err.message, 'error');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = origBtnText; }
+    }
   }
 
   async function renameMapelInClass(oldKey) {

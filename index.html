@@ -131,8 +131,8 @@
     .mapel-manage-row{display:grid;grid-template-columns:140px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#f9fcfa}
     .mapel-key-tag{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);background:#eef3f0;padding:4px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis}
 
-    .jpg-preview-wrap{background:#e8efeb;border-radius:10px;padding:12px;overflow:auto;max-height:68vh;text-align:center}
-    .jpg-preview-wrap img{width:auto;max-width:100%;max-height:64vh;height:auto;object-fit:contain;display:block;margin:0 auto;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);background:#fff}
+    .pdf-preview-wrap{background:#e8efeb;border-radius:10px;padding:10px;height:68vh;display:flex}
+    .pdf-preview-wrap iframe{width:100%;height:100%;border:0;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);background:#fff}
 
     /* ===== TAB RINGKASAN & STATISTIK ===== */
     .dash-scroll{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
@@ -353,7 +353,7 @@
       </button>
       <button type="button" class="nav-item" id="navArsip" onclick="switchTab('arsip')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <span>Arsip Rapor (PDF & JPG)</span>
+        <span>Arsip Rapor (PDF)</span>
       </button>
     </nav>
 
@@ -375,7 +375,7 @@
       <strong>Alur Otomasi:</strong><br>
       1. Foto lembar/buku nilai lewat Bot Telegram <a href="https://t.me/paudqu_nurulmubin_bot" target="_blank" rel="noopener">@paudqu_nurulmubin_bot</a>.<br>
       2. Cek atau koreksi nama, mapel & angka di portal ini.<br>
-      3. Klik <b>Cetak Rekap Nilai (PDF & JPG)</b>.
+      3. Klik <b>Cetak Rekap Nilai (PDF)</b>.
     </div>
   </aside>
 
@@ -421,7 +421,7 @@
           <button type="button" class="btn" onclick="loadRingkasan()">🔄 Muat Ulang</button>
 
           <div class="toolbar-right">
-            <button type="button" class="btn btn-primary" onclick="triggerCetak('semua')">🖨️ Cetak Rekap Nilai (PDF & JPG)</button>
+            <button type="button" class="btn btn-primary" onclick="triggerCetak('semua')">🖨️ Cetak Rekap Nilai (PDF)</button>
           </div>
         </div>
 
@@ -461,7 +461,7 @@
                 <span class="kpi-icon">📄</span>
               </div>
               <div class="kpi-val" id="kpiArsip">0 Dokumen</div>
-              <div class="kpi-sub" id="kpiArsipSub">Klik untuk buka PDF & JPG →</div>
+              <div class="kpi-sub" id="kpiArsipSub">Klik untuk buka arsip PDF →</div>
             </div>
           </div>
 
@@ -546,7 +546,7 @@
             <button type="button" class="btn" onclick="openAddSantriModal()" style="padding:0 10px">
               ➕ Tambah Santri
             </button>
-            <button type="button" class="btn btn-primary" id="btnCetakSemua" onclick="triggerCetak('semua')" title="Cetak Rekap Nilai & Transkrip (PDF & JPG)" style="padding:0 11px">
+            <button type="button" class="btn btn-primary" id="btnCetakSemua" onclick="triggerCetak('semua')" title="Cetak Rekap Nilai & Transkrip (PDF)" style="padding:0 11px">
               🖨️ Cetak Rekap Nilai
             </button>
           </div>
@@ -628,7 +628,7 @@
       </div>
     </section>
 
-    <!-- ================= TAB 3: ARSIP RAPOR (PDF & JPG) ================= -->
+    <!-- ================= TAB 3: ARSIP RAPOR (PDF) ================= -->
     <section class="page-view" id="viewArsip" hidden>
       <div class="panel">
         <div class="toolbar">
@@ -650,7 +650,7 @@
 
           <div class="toolbar-right">
             <button type="button" class="btn btn-primary" onclick="triggerCetak('semua')">
-              🖨️ Perbarui Semua PDF & JPG
+              🖨️ Perbarui Semua PDF
             </button>
           </div>
         </div>
@@ -663,14 +663,14 @@
                 <th>Nama Dokumen</th>
                 <th style="width:140px">Periode</th>
                 <th style="width:160px">Terakhir Diperbarui</th>
-                <th style="width:310px;text-align:right">Lihat / Unduh (JPG & PDF)</th>
+                <th style="width:280px;text-align:right">Aksi Dokumen (PDF)</th>
               </tr>
             </thead>
             <tbody id="arsipTbody"></tbody>
           </table>
           <div class="empty-center" id="arsipEmpty" hidden>
-            <h3>Belum ada arsip PDF & JPG diterbitkan</h3>
-            <p>Klik tombol <b>🖨️ Cetak Rekap Nilai (PDF & JPG)</b> untuk menerbitkan Transkrip Santri dan Rekap Peringkat Kelas.</p>
+            <h3>Belum ada arsip PDF diterbitkan</h3>
+            <p>Klik tombol <b>🖨️ Cetak Rekap Nilai (PDF)</b> untuk menerbitkan Transkrip Santri dan Rekap Peringkat Kelas.</p>
           </div>
         </div>
       </div>
@@ -750,22 +750,21 @@
   </div>
 </div>
 
-<!-- ================= MODAL 3: PREVIEW GAMBAR JPG ================= -->
-<div class="modal-backdrop" id="modalJpg" hidden>
+<!-- ================= MODAL 3: PREVIEW DOKUMEN PDF ================= -->
+<div class="modal-backdrop" id="modalPdf" hidden>
   <div class="modal modal-lg">
     <div class="modal-head">
-      <h3 id="modalJpgTitle">🖼️ Preview Gambar Rapor (.JPG)</h3>
-      <button type="button" class="modal-close" onclick="closeJpgModal()">×</button>
+      <h3 id="modalPdfTitle">📄 Preview Dokumen Rapor (.PDF)</h3>
+      <button type="button" class="modal-close" onclick="closePdfModal()">×</button>
     </div>
     <div class="modal-body">
-      <div class="jpg-preview-wrap">
-        <img id="modalJpgImg" src="" alt="Preview Rapor JPG">
+      <div class="pdf-preview-wrap">
+        <iframe id="modalPdfFrame" src="" title="Preview Rapor PDF"></iframe>
       </div>
     </div>
     <div class="modal-foot">
-      <a class="btn btn-blue" id="btnDownloadJpg" href="#" target="_blank" download>⬇️ Buka / Unduh Gambar (.JPG)</a>
-      <a class="btn btn-primary" id="btnDownloadPdfFromModal" href="#" target="_blank">📄 Buka / Unduh File (.PDF)</a>
-      <button type="button" class="btn" onclick="closeJpgModal()">Tutup</button>
+      <a class="btn btn-primary" id="btnDownloadPdfFromModal" href="#" target="_blank" rel="noopener">📄 Buka / Unduh File (.PDF)</a>
+      <button type="button" class="btn" onclick="closePdfModal()">Tutup</button>
     </div>
   </div>
 </div>
@@ -1016,7 +1015,7 @@
       ringkasan: 'Ringkasan & Statistik Capaian Kelas',
       data: 'Data & Koreksi Nilai Hasil Salinan Buku',
       riwayat: 'Riwayat Foto Buku Nilai & Log Otomasi n8n',
-      arsip: 'Arsip Rapor Digital (Format PDF & Gambar JPG)'
+      arsip: 'Arsip Rapor Digital (Format PDF)'
     };
     document.getElementById('pageTitle').textContent = titles[state.tab];
     syncPeriodControls();
@@ -1107,7 +1106,7 @@
     const arsipCount = state.arsipRows.length;
     document.getElementById('kpiArsip').textContent = `${arsipCount} Dokumen`;
     document.getElementById('kpiArsipSub').textContent = arsipCount > 0
-      ? 'Format PDF & JPG siap unduh →'
+      ? 'Format PDF siap unduh →'
       : 'Belum dicetak · Klik Cetak Rekap Nilai';
 
     const grid = document.getElementById('ringkasanGrid');
@@ -1853,13 +1852,13 @@
     showToast(`Kolom mapel "${name}" ditambahkan. Klik Edit pada santri untuk mengisi nilainya.`, 'ok');
   }
 
-  // ================= CETAK PDF & JPG (WF-2) =================
+  // ================= CETAK PDF (WF-2) =================
   async function triggerCetak(mode = 'semua', santriId = '') {
     const btn = document.getElementById('btnCetakSemua');
     const origText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = '⏳ Mencetak PDF & JPG...';
-    showToast('Sedang menerbitkan file PDF & Gambar JPG ke Supabase Storage...', 'ok');
+    btn.textContent = '⏳ Mencetak PDF...';
+    showToast('Sedang menerbitkan file PDF ke Supabase Storage...', 'ok');
     try {
       const res = await fetch(WF2_CETAK_URL, {
         method: 'POST',
@@ -1881,17 +1880,16 @@
         if (Array.isArray(found) && found[0]?.file_url) {
           const bust = '?t=' + Date.now();
           const pdfUrl = found[0].file_url + bust;
-          const jpgUrl = found[0].file_url.replace(/\.pdf$/i, '.jpg') + bust;
           const nama = found[0].santri?.nama || found[0].nama_file || 'Transkrip Santri';
-          openJpgPreview(nama, jpgUrl, pdfUrl);
-          showToast(`Transkrip "${nama}" siap! Silakan lihat atau unduh JPG / PDF.`, 'ok');
+          openPdfPreview(nama, pdfUrl);
+          showToast(`Transkrip "${nama}" siap! Silakan lihat atau unduh PDF.`, 'ok');
           return;
         }
       }
 
       switchTab('arsip');
       switchArsipKind(mode === 'santri' ? 'transkrip' : 'rekap_peringkat');
-      showToast(`Selesai! ${out.total_pdf} dokumen (format PDF & JPG) siap di Arsip Rapor.`, 'ok');
+      showToast(`Selesai! ${out.total_pdf} dokumen PDF siap di Arsip Rapor.`, 'ok');
     } catch (err) {
       showToast('Gagal mencetak: ' + err.message, 'error');
     } finally {
@@ -1900,7 +1898,7 @@
     }
   }
 
-  // ================= TAB 2: ARSIP PDF & JPG =================
+  // ================= TAB 2: ARSIP PDF =================
   function switchArsipKind(kind) {
     state.arsipKind = kind;
     document.getElementById('subRekap').classList.toggle('active', kind === 'rekap_peringkat');
@@ -1938,7 +1936,6 @@
     const bust = '?t=' + Date.now();
     tbody.innerHTML = list.map((r, idx) => {
       const pdfUrl = r.file_url + bust;
-      const jpgUrl = r.file_url.replace(/\.pdf$/i, '.jpg') + bust;
       const title = r.jenis === 'rekap_peringkat'
         ? ((String(r.nama_file || '').startsWith('Rekap_Nilai_Lengkap_') || String(r.nama_file || '').startsWith('Leger_'))
             ? `Rekap Nilai Lengkap Kelas ${r.kelas} (Semua Mapel)`
@@ -1955,7 +1952,7 @@
         <td><span class="chip chip-muted">Kelas ${esc(r.kelas)} · ${esc(r.semester)} ${esc(r.tahun_ajaran)}</span></td>
         <td style="font-size:11.5px;color:var(--muted)">${esc(dt)}</td>
         <td style="text-align:right;white-space:nowrap">
-          <button type="button" class="btn btn-xs btn-blue" onclick="openJpgPreview('${esc(title)}', '${esc(jpgUrl)}', '${esc(pdfUrl)}')">🖼️ Lihat / Unduh JPG</button>
+          <button type="button" class="btn btn-xs btn-blue" onclick="openPdfPreview('${esc(title)}', '${esc(pdfUrl)}')">👁️ Pratinjau PDF</button>
           <a class="btn btn-xs btn-primary" href="${esc(pdfUrl)}" target="_blank" rel="noopener">📄 Buka PDF</a>
           <button type="button" class="btn btn-xs btn-danger" onclick="deleteArsipFile('${r.id}', '${esc(r.storage_path)}', '${esc(title)}')">🗑️ Hapus</button>
         </td>
@@ -1963,27 +1960,21 @@
     }).join('');
   }
 
-  function openJpgPreview(title, jpgUrl, pdfUrl) {
-    document.getElementById('modalJpgTitle').textContent = '🖼️ ' + title;
-    document.getElementById('modalJpgImg').src = jpgUrl;
-    document.getElementById('btnDownloadJpg').href = jpgUrl;
+  function openPdfPreview(title, pdfUrl) {
+    document.getElementById('modalPdfTitle').textContent = '📄 ' + title;
+    document.getElementById('modalPdfFrame').src = pdfUrl;
     document.getElementById('btnDownloadPdfFromModal').href = pdfUrl;
-    document.getElementById('modalJpg').hidden = false;
+    document.getElementById('modalPdf').hidden = false;
   }
-  function closeJpgModal() {
-    document.getElementById('modalJpg').hidden = true;
-    document.getElementById('modalJpgImg').src = '';
+  function closePdfModal() {
+    document.getElementById('modalPdf').hidden = true;
+    document.getElementById('modalPdfFrame').src = '';
   }
 
   async function deleteArsipFile(id, storagePath, title) {
-    if (!confirm(`Hapus arsip PDF & JPG "${title}"?`)) return;
+    if (!confirm(`Hapus arsip PDF "${title}"?`)) return;
     try {
-      const jpgPath = storagePath.replace(/\.pdf$/i, '.jpg');
       await fetch(`${SUPABASE_URL}/storage/v1/object/arsip-pdf/${storagePath}`, {
-        method: 'DELETE',
-        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-      });
-      await fetch(`${SUPABASE_URL}/storage/v1/object/arsip-pdf/${jpgPath}`, {
         method: 'DELETE',
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
       });

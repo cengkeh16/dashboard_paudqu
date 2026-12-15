@@ -532,7 +532,8 @@
           </select>
           <input type="search" class="t-input" id="inpSearch" placeholder="Cari santri..." oninput="renderDataTable()" style="width:140px">
           <select class="t-select" id="selSortData" onchange="renderDataTable()" title="Urutkan daftar santri" style="padding:0 8px">
-            <option value="az" selected>Nama A–Z</option>
+            <option value="paper" selected>Urutan Kertas</option>
+            <option value="az">Nama A–Z</option>
             <option value="za">Nama Z–A</option>
             <option value="rank_asc">Peringkat #1 ↑</option>
             <option value="rank_desc">Peringkat ↓</option>
@@ -834,12 +835,19 @@
     iqro: "Iqro / Tadarus Al-Qur'an",
     s_pendek: "Hafalan Surat-surat Pendek",
     sholat: "Hafalan Bacaan Sholat",
+    bacaan_sholat: "Hafalan Bacaan Sholat",
     doa: "Hafalan Do'a Sehari-hari",
+    h_doa: "Hafalan Do'a Sehari-hari",
     ayat_pilihan: "Hafalan Ayat Pilihan",
+    h_ayat_pilihan: "Hafalan Ayat Pilihan",
     m_hijaiyah: "Menulis Huruf Hijaiyah",
     hadist: "Hafalan Hadits",
+    hadits: "Hafalan Hadits",
+    h_hadist: "Hafalan Hadits",
     sejarah_islam: "Sejarah Islam",
     praktek_wudhu: "Praktek Sholat / Ibadah",
+    p_sholat: "Praktek Sholat / Ibadah",
+    praktek_sholat: "Praktek Sholat / Ibadah",
     membaca: "Membaca",
     menulis: "Menulis Abjad / Dikte",
     tegak_bersambung: "Menulis Tegak Bersambung",
@@ -849,7 +857,8 @@
     bahasa_inggris: "Bahasa Inggris",
     keterampilan: "Desain / Keterampilan",
     olahraga: "Olahraga",
-    aqidah: "Akidah Akhlak"
+    aqidah: "Akidah Akhlak",
+    aqidah_akhlak: "Akidah Akhlak"
   };
 
   let customLabels = JSON.parse(localStorage.getItem('paudqu_mapel_labels') || '{}');
@@ -1026,19 +1035,46 @@
     setPeriod(k, state.tahun_ajaran, state.semester, true);
   }
 
+  function comparePaperOrder(a, b) {
+    const na = Number(a.santri?.no_urut) > 0 ? Number(a.santri.no_urut) : 999999;
+    const nb = Number(b.santri?.no_urut) > 0 ? Number(b.santri.no_urut) : 999999;
+    if (na !== nb) return na - nb;
+    const ca = String(a.created_at || '');
+    const cb = String(b.created_at || '');
+    if (ca !== cb) return ca.localeCompare(cb);
+    return String(a.id || '').localeCompare(String(b.id || ''));
+  }
+
   async function fetchClassRows() {
     const q = `/rest/v1/nilai_rapor?select=*,santri(id,nama,no_urut,nama_normalisasi)&kelas=eq.${encodeURIComponent(state.kelas)}&tahun_ajaran=eq.${encodeURIComponent(state.tahun_ajaran)}&semester=eq.${encodeURIComponent(state.semester)}`;
-    const rows = await sbFetch(q);
-    state.rows = (Array.isArray(rows) ? rows : []).sort((a, b) =>
-      String(a.santri?.nama || '').localeCompare(String(b.santri?.nama || ''), 'id')
-    );
-    const keySet = new Set();
+    const qMapelOrder = `/rest/v1/log_foto?select=mapel_terdeteksi&kelas=eq.${encodeURIComponent(state.kelas)}&tahun_ajaran=eq.${encodeURIComponent(state.tahun_ajaran)}&semester=eq.${encodeURIComponent(state.semester)}&order=created_at.asc`;
+    const [rows, logMapelRows] = await Promise.all([
+      sbFetch(q),
+      sbFetch(qMapelOrder).catch(() => [])
+    ]);
+    state.rows = (Array.isArray(rows) ? rows : []).sort(comparePaperOrder);
+
+    const activeKeySet = new Set();
     for (const r of state.rows) {
       for (const [k, v] of Object.entries(r.nilai_mapel || {})) {
-        if (v !== null && v !== undefined && v !== '') keySet.add(k);
+        if (v !== null && v !== undefined && v !== '') activeKeySet.add(k);
       }
     }
-    state.classMapelKeys = Array.from(keySet);
+
+    const orderedKeySet = new Set();
+    for (const lf of (Array.isArray(logMapelRows) ? logMapelRows : [])) {
+      const arr = Array.isArray(lf?.mapel_terdeteksi) ? lf.mapel_terdeteksi : [];
+      for (const mk of arr) {
+        if (activeKeySet.has(mk)) orderedKeySet.add(mk);
+      }
+    }
+    for (const mk of Object.keys(DEFAULT_MAPEL_LABELS)) {
+      if (activeKeySet.has(mk)) orderedKeySet.add(mk);
+    }
+    for (const mk of activeKeySet) {
+      orderedKeySet.add(mk);
+    }
+    state.classMapelKeys = Array.from(orderedKeySet);
   }
 
   // ================= TAB 0: RINGKASAN & STATISTIK =================
@@ -1395,22 +1431,23 @@
 
   function renderDataTable() {
     const q = (document.getElementById('inpSearch').value || '').toLowerCase().trim();
-    const sortMode = document.getElementById('selSortData')?.value || 'az';
+    const sortMode = document.getElementById('selSortData')?.value || 'paper';
     const filtered = state.rows
       .filter(r => !q || String(r.santri?.nama || '').toLowerCase().includes(q))
       .sort((a, b) => {
+        if (sortMode === 'paper') return comparePaperOrder(a, b);
         const na = String(a.santri?.nama || '');
         const nb = String(b.santri?.nama || '');
         if (sortMode === 'za') return nb.localeCompare(na, 'id');
         if (sortMode === 'rank_asc') {
           const ra = a.peringkat ?? 999999;
           const rb = b.peringkat ?? 999999;
-          return ra !== rb ? ra - rb : na.localeCompare(nb, 'id');
+          return ra !== rb ? ra - rb : comparePaperOrder(a, b);
         }
         if (sortMode === 'rank_desc') {
           const ra = a.peringkat ?? -1;
           const rb = b.peringkat ?? -1;
-          return ra !== rb ? rb - ra : na.localeCompare(nb, 'id');
+          return ra !== rb ? rb - ra : comparePaperOrder(a, b);
         }
         return na.localeCompare(nb, 'id');
       });
@@ -1432,10 +1469,22 @@
       const rank = r.peringkat;
       const rankCls = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : ''));
       const nama = r.santri?.nama || '-';
+      const noUrut = Number(r.santri?.no_urut) > 0 ? Number(r.santri.no_urut) : 0;
       const nm = r.nilai_mapel || {};
-      const entries = Object.entries(nm).filter(([, v]) => v !== null && v !== undefined && v !== '');
-      const missingKeys = state.classMapelKeys.filter(k => nm[k] === undefined || nm[k] === null || nm[k] === '');
-      const missingCount = missingKeys.length;
+      const entries = [];
+      const seenK = new Set();
+      for (const k of state.classMapelKeys) {
+        const v = nm[k];
+        if (v !== null && v !== undefined && v !== '') {
+          entries.push([k, v]);
+          seenK.add(k);
+        }
+      }
+      for (const [k, v] of Object.entries(nm)) {
+        if (!seenK.has(k) && v !== null && v !== undefined && v !== '') {
+          entries.push([k, v]);
+        }
+      }
 
       let statusRowHtml = '';
       if (entries.length > 0) {
@@ -1447,11 +1496,15 @@
         ? entries.map(([k, v]) => `<span class="m-chip">${esc(getMapelLabel(k))}: <b>${esc(v)}</b></span>`).join('')
         : `<span style="color:var(--muted);font-size:11.5px">Belum ada nilai mapel</span>`;
 
+      const namaLabel = (sortMode === 'paper' && noUrut > 0)
+        ? `<span style="color:var(--muted);font-weight:700">${noUrut}.</span> ${esc(nama)}`
+        : esc(nama);
+
       return `<tr>
         <td><span class="rank-badge ${rankCls}">${rank ? ('#' + rank) : '-'}</span></td>
         <td>
-          <div style="font-weight:800;color:#15362e">${esc(nama)}</div>
-          <div style="font-size:10.5px;color:var(--muted);margin-top:2px">Sakit: ${r.sakit || 0} · Izin: ${r.izin || 0} · Alpa: ${r.alpa || 0}</div>
+          <div style="font-weight:800;color:#15362e">${namaLabel}</div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${noUrut > 0 ? ('No. Kertas: ' + noUrut + ' · ') : ''}Sakit: ${r.sakit || 0} · Izin: ${r.izin || 0} · Alpa: ${r.alpa || 0}</div>
         </td>
         <td>${statusRowHtml}<div class="mapel-chips">${chipsHtml}</div></td>
         <td style="text-align:right;font-weight:800;font-size:13px">${Number(r.total_nilai || 0)}</td>
@@ -1621,6 +1674,7 @@
           })
         });
       } else {
+        const maxNo = state.rows.reduce((m, r) => Math.max(m, Number(r.santri?.no_urut) || 0), state.rows.length);
         const created = await sbFetch('/rest/v1/santri?on_conflict=kelas,tahun_ajaran,nama_normalisasi', {
           method: 'POST',
           headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
@@ -1629,7 +1683,7 @@
             nama_normalisasi: normName(nama),
             kelas: state.kelas,
             tahun_ajaran: state.tahun_ajaran,
-            no_urut: state.rows.length + 1
+            no_urut: maxNo + 1
           }])
         });
         santriId = created[0]?.id;
@@ -1919,10 +1973,23 @@
 
   function renderArsipTable() {
     const q = (document.getElementById('inpSearchArsip').value || '').toLowerCase().trim();
-    const list = state.arsipRows.filter(r =>
-      r.jenis === state.arsipKind &&
-      (!q || String(r.nama_file || '').toLowerCase().includes(q) || String(r.santri?.nama || '').toLowerCase().includes(q))
-    );
+    const list = state.arsipRows
+      .filter(r =>
+        r.jenis === state.arsipKind &&
+        (!q || String(r.nama_file || '').toLowerCase().includes(q) || String(r.santri?.nama || '').toLowerCase().includes(q))
+      )
+      .sort((a, b) => {
+        if (state.arsipKind === 'transkrip') {
+          const na = Number(a.santri?.no_urut) > 0 ? Number(a.santri.no_urut) : 999999;
+          const nb = Number(b.santri?.no_urut) > 0 ? Number(b.santri.no_urut) : 999999;
+          if (na !== nb) return na - nb;
+        } else {
+          const la = String(a.nama_file || '').startsWith('Rekap_Nilai_Lengkap_') ? 0 : 1;
+          const lb = String(b.nama_file || '').startsWith('Rekap_Nilai_Lengkap_') ? 0 : 1;
+          if (la !== lb) return la - lb;
+        }
+        return String(a.nama_file || '').localeCompare(String(b.nama_file || ''));
+      });
     const tbody = document.getElementById('arsipTbody');
     const empty = document.getElementById('arsipEmpty');
 
